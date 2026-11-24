@@ -1,6 +1,8 @@
 import axios from 'axios';
 import { Capacitor } from '@capacitor/core';
 
+export const LIVE_CLOUD_API = 'https://powerpulse-api-j8oc.onrender.com/api';
+
 // Candidate IP addresses for local network connectivity
 // 192.168.137.1 = Windows Mobile Hotspot default IP (stays fixed anywhere!)
 // 192.168.0.181 = Home Wi-Fi Router IP
@@ -15,19 +17,22 @@ const getInitialBaseUrl = () => {
   if (Capacitor.isNativePlatform()) {
     const customHost = localStorage.getItem('powerpulse_server_ip');
     if (customHost) {
+      if (customHost === 'cloud' || customHost.includes('onrender.com')) {
+        return LIVE_CLOUD_API;
+      }
       return customHost.startsWith('http') ? customHost : `http://${customHost}:5000/api`;
     }
     const cachedHost = localStorage.getItem('powerpulse_working_host');
     if (cachedHost) {
-      return `http://${cachedHost}:5000/api`;
+      return cachedHost.startsWith('http') ? cachedHost : `http://${cachedHost}:5000/api`;
     }
-    // Default to Mobile Hotspot IP
-    return 'http://192.168.137.1:5000/api';
+    // Default to Live Cloud API so mobile works everywhere without laptop!
+    return LIVE_CLOUD_API;
   }
   return (
     import.meta.env.VITE_API_URL ||
     (import.meta.env.PROD
-      ? 'https://powerpulse-api-j8oc.onrender.com/api'
+      ? LIVE_CLOUD_API
       : 'http://localhost:5000/api')
   );
 };
@@ -36,19 +41,22 @@ const API_BASE_URL = getInitialBaseUrl();
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 12000,
   headers: {
     'Content-Type': 'application/json'
   }
 });
 
 // Auto-detect reachable local host on native mobile launch
+// If local server is running on laptop hotspot or home Wi-Fi, lock onto it
+// Otherwise, keep the Live Cloud API active!
 if (Capacitor.isNativePlatform() && !localStorage.getItem('powerpulse_server_ip')) {
   (async () => {
+    let foundLocal = false;
     for (const host of CANDIDATE_HOSTS) {
       try {
         const controller = new AbortController();
-        const tid = setTimeout(() => controller.abort(), 1200);
+        const tid = setTimeout(() => controller.abort(), 1000);
         const res = await fetch(`http://${host}:5000/api/health`, { 
           signal: controller.signal,
           cache: 'no-store'
@@ -57,11 +65,17 @@ if (Capacitor.isNativePlatform() && !localStorage.getItem('powerpulse_server_ip'
         if (res.ok) {
           api.defaults.baseURL = `http://${host}:5000/api`;
           localStorage.setItem('powerpulse_working_host', host);
+          foundLocal = true;
           break;
         }
       } catch (e) {
         // Continue probing next host
       }
+    }
+    // If no local host responded, ensure live cloud API is locked
+    if (!foundLocal) {
+      api.defaults.baseURL = LIVE_CLOUD_API;
+      localStorage.setItem('powerpulse_working_host', LIVE_CLOUD_API);
     }
   })();
 }
@@ -97,7 +111,7 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Self-healing: If network failed on native mobile, auto-switch to another working candidate host
+    // Self-healing: If network failed on native mobile, auto-switch to another working candidate host or Live Cloud
     if (
       Capacitor.isNativePlatform() && 
       (!error.response || error.code === 'ERR_NETWORK') && 
@@ -109,7 +123,7 @@ api.interceptors.response.use(
         if (!api.defaults.baseURL.includes(host)) {
           try {
             const controller = new AbortController();
-            const tid = setTimeout(() => controller.abort(), 1200);
+            const tid = setTimeout(() => controller.abort(), 1000);
             const check = await fetch(`http://${host}:5000/api/health`, { 
               signal: controller.signal,
               cache: 'no-store' 
@@ -126,6 +140,14 @@ api.interceptors.response.use(
             // Next
           }
         }
+      }
+
+      // If all local candidate hosts failed, fall back to Live Cloud API!
+      if (!api.defaults.baseURL.includes('onrender.com')) {
+        api.defaults.baseURL = LIVE_CLOUD_API;
+        localStorage.setItem('powerpulse_working_host', LIVE_CLOUD_API);
+        originalRequest.baseURL = LIVE_CLOUD_API;
+        return api(originalRequest);
       }
     }
 
@@ -158,26 +180,24 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const res = await axios.post(`${api.defaults.baseURL}/auth/refresh`, {
+        const response = await axios.post(`${api.defaults.baseURL}/auth/refresh`, {
           refreshToken
         });
 
-        const { token: newToken, refreshToken: newRefreshToken } = res.data;
-        localStorage.setItem('powerpulse_token', newToken);
-        if (newRefreshToken) {
-          localStorage.setItem('powerpulse_refresh_token', newRefreshToken);
-        }
+        const { accessToken } = response.data;
+        localStorage.setItem('powerpulse_token', accessToken);
+        api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
 
-        api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
-        processQueue(null, newToken);
+        processQueue(null, accessToken);
+        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
-      } catch (refreshErr) {
-        processQueue(refreshErr, null);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
         localStorage.removeItem('powerpulse_token');
         localStorage.removeItem('powerpulse_refresh_token');
         localStorage.removeItem('powerpulse_user');
         window.location.href = '/login';
-        return Promise.reject(refreshErr);
+        return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
       }

@@ -72,10 +72,18 @@ export const Login = ({ initialMode = 'login' }) => {
   };
 
   const handleConfigServerIp = () => {
-    const current = localStorage.getItem('powerpulse_server_ip') || '192.168.0.181';
-    const newIp = window.prompt('PowerPulse Backend Server IP (Laptop Wi-Fi IP):', current);
+    const current = localStorage.getItem('powerpulse_server_ip') || 'cloud';
+    const newIp = window.prompt(
+      'PowerPulse Server Connection:\n\n• Type "cloud" for Global Live Cloud (works anywhere on 4G/5G/Wi-Fi)\n• Or enter Laptop IP (e.g. 192.168.137.1 for Hotspot):',
+      current
+    );
     if (newIp && newIp.trim()) {
-      localStorage.setItem('powerpulse_server_ip', newIp.trim());
+      const val = newIp.trim();
+      if (val.toLowerCase() === 'cloud') {
+        localStorage.setItem('powerpulse_server_ip', 'https://powerpulse-api-j8oc.onrender.com/api');
+      } else {
+        localStorage.setItem('powerpulse_server_ip', val);
+      }
       window.location.reload();
     }
   };
@@ -421,7 +429,7 @@ export const Login = ({ initialMode = 'login' }) => {
             onClick={handleConfigServerIp} 
             className="text-[10px] text-slate-500 hover:text-sky-400 transition underline cursor-pointer"
           >
-            Server IP: {localStorage.getItem('powerpulse_server_ip') || '192.168.0.181'} (tap to change)
+            Server: {localStorage.getItem('powerpulse_server_ip') ? (localStorage.getItem('powerpulse_server_ip').includes('onrender.com') ? '🌐 Live Cloud' : localStorage.getItem('powerpulse_server_ip')) : '🌐 Live Cloud (Auto-detect)'} (tap to change)
           </button>
         </p>
       </div>
