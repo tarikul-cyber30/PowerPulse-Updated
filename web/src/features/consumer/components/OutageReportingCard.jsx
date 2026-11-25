@@ -78,6 +78,14 @@ export const OutageReportingCard = ({
                   ? 'Your electricity failure report is logged. Monitoring neighborhood signals for community grid confirmation.'
                   : 'No grid disruptions reported in your neighborhood.'}
               </p>
+              <div className="mt-2 flex items-center gap-2">
+                <a
+                  href="/consumer/outages"
+                  className="text-xs font-semibold text-sky-600 hover:text-sky-700 underline flex items-center gap-1 cursor-pointer"
+                >
+                  <span>🗺️ View neighborhood grid status on Live Map &rarr;</span>
+                </a>
+              </div>
             </div>
           </div>
 

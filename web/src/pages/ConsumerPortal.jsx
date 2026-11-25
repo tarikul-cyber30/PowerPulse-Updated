@@ -78,9 +78,9 @@ export const ConsumerPortal = () => {
   /**
    * Fetch all initial dashboard data in parallel
    */
-  const fetchConsumerData = async () => {
+  const fetchConsumerData = async (showSpinner = true) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       const [incidentRes, complaintRes, plannedRes, billRes, meterRes, myReportsRes] = await Promise.all([
         api.get(`/incidents/active?location_id=${user?.location_id || 1}`).catch(() => ({ data: { incidents: [] } })),
         api.get('/complaints/mine').catch(() => ({ data: { complaints: [] } })),
@@ -104,12 +104,17 @@ export const ConsumerPortal = () => {
     } catch (err) {
       console.error('Error fetching consumer data:', err);
     } finally {
-      setLoading(false);
+      if (showSpinner) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchConsumerData();
+    fetchConsumerData(true);
+    // 🔄 Auto-poll active outage & grid state every 5 seconds
+    const interval = setInterval(() => {
+      fetchConsumerData(false);
+    }, 5000);
+    return () => clearInterval(interval);
   }, [user]);
 
   /**
