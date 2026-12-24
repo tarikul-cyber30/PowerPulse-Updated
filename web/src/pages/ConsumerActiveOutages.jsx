@@ -18,9 +18,9 @@ export const ConsumerActiveOutages = () => {
   const [classFilter, setClassFilter] = useState('all');
   const [sortBy, setSortBy] = useState('confidence-desc');
 
-  const fetchData = async () => {
+  const fetchData = async (showSpinner = true) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       const [incRes, locRes] = await Promise.all([
         api.get('/incidents/active'),
         api.get('/locations')
@@ -30,12 +30,17 @@ export const ConsumerActiveOutages = () => {
     } catch (err) {
       console.error('Error fetching active outages:', err);
     } finally {
-      setLoading(false);
+      if (showSpinner) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData(true);
+    // 🔄 Real-time grid polling every 5s so map automatically reflects new crowd reports
+    const interval = setInterval(() => {
+      fetchData(false);
+    }, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const filteredIncidents = useMemo(() => {

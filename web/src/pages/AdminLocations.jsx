@@ -22,9 +22,9 @@ export const AdminLocations = () => {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
 
-  const fetchLocations = async () => {
+  const fetchLocations = async (showSpinner = true) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       const [locRes, incRes] = await Promise.all([
         api.get('/locations'),
         api.get('/incidents/active')
@@ -34,12 +34,17 @@ export const AdminLocations = () => {
     } catch (err) {
       console.error('Error fetching locations:', err);
     } finally {
-      setLoading(false);
+      if (showSpinner) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchLocations();
+    fetchLocations(true);
+    // 🔄 Real-time polling every 5s so admin map syncs with live field reports
+    const interval = setInterval(() => {
+      fetchLocations(false);
+    }, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleCreate = async (e) => {
