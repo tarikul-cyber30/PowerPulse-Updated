@@ -212,5 +212,5 @@ Here is what happens in less than **100 milliseconds** when a user clicks **"Rep
 
 ---
 
-*Authored for PROG 212 AWAD evaluation & project defense.*  
+*Authored for CSE 202 Database Management System Sessional evaluation & project defense.*  
 *All rights reserved — PowerPulse Team.*

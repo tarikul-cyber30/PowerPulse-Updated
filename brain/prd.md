@@ -2,7 +2,7 @@
 
 **Project Name:** PowerPulse – Smart Electricity Outage Intelligence & Management Platform  
 **Academic Context:** Department of Cyber Security Engineering, University of Frontier Technology, Bangladesh (UFTB)  
-**Course:** Android and Web Application Development Sessional (Course Code: PROG 212)  
+**Course:** Database Management System Sessional (Course Code: CSE 202)  
 **Project Leads:** Md. Tarikul Islam (2404030), Sujoy Devnath (2404020)  
 **Document Status:** Approved for Implementation (Web Application Phase)  
 **Last Updated:** November 2026  

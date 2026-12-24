@@ -7,7 +7,7 @@
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC.svg)](https://tailwindcss.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57.svg)](https://www.sqlite.org/)
 
-> **Course**: PROG 212 AWAD (Advanced Web Application Development)  
+> **Course**: CSE 202 (Database Management System Sessional)  
 > **Institution**: University of Fundamental Technology & Business (UFTB)  
 > **Authors**: Md. Tarikul Islam & Sujoy Devnath
 
@@ -164,5 +164,5 @@ $$\text{Confidence} = C_{\text{count}} + C_{\text{smart\_meter}} + C_{\text{dens
 ---
 
 ## 📜 License
-This project was developed for academic evaluation under course **PROG 212 AWAD** at **UFTB**.
+This project was developed for academic evaluation under course **CSE 202 (Database Management System Sessional)** at **UFTB**.
 All rights reserved.

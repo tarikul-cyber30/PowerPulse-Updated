@@ -141,7 +141,7 @@ export const AdminDashboard = () => {
                     <th className="py-3 px-4">Confidence Level</th>
                     <th className="py-3 px-4">Signals</th>
                     <th className="py-3 px-4">Type</th>
-                    <th className="py-3 px-4">Actions</th>
+              
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
